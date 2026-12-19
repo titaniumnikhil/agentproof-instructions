@@ -33,4 +33,4 @@ Fixes added an index with bounded fuzzy search, precise scope selection, conserv
 | Maintainability / 5 | 4 | 4 | Small dependency set and regression suite. External maintenance experience is still limited. |
 | **Total / 100** | **75** | **88** | Maintainer self-assessment. Independent adoption and long-term operation have yet to be evaluated. |
 
-Use the [GitHub Checks workflow](https://github.com/titaniumnikhil/agentproof-instructions/actions/workflows/check.yml) for hosted job results by commit. The local results above were measured on Windows.
+All six [hosted jobs for the initial source commit](https://github.com/titaniumnikhil/agentproof-instructions/actions/runs/50487949728) passed on Windows, macOS and Ubuntu with Python 3.11 and 3.15. Each ran pytest, Ruff lint and formatting, strict mypy, a strict repository scan and a distribution build. The local results above were measured on Windows. See the [Checks workflow](https://github.com/titaniumnikhil/agentproof-instructions/actions/workflows/check.yml) for subsequent commits.
