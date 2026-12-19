@@ -1,6 +1,6 @@
 # Security
 
-The 0.1.x line receives security fixes. For sensitive issues, use the repository's **Security → Report a vulnerability** control if available. If private reporting is unavailable, open an issue asking for a private contact channel and omit sensitive details.
+The 0.2.x line receives security fixes. For sensitive issues, use the repository's **Security → Report a vulnerability** control if available. If private reporting is unavailable, open an issue asking for a private contact channel and omit sensitive details.
 
 ## What the scanner reads
 
@@ -13,3 +13,5 @@ Reports include repository-relative paths, referenced targets, manifest script n
 For outside pull requests, use a read-only workflow without secrets. Install a trusted release of the scanner into a separate environment. A fork controls its own instruction files and configuration, including exclusions and ignored rules. Protect changes to policy files through repository review. The scanner does not enforce a tamper-proof organizational policy.
 
 The release review and exact dependency audit scope are in [verification](docs/verification.md).
+
+Before reading, the scanner checks ancestor links and file identity. It compares size and modification metadata after reading, and uses no-follow opens where the platform supports them. Discovery rechecks each directory before enumeration. These checks detect common replacement races. A stationary isolated checkout remains required because portable checks cannot make the entire tree atomic.

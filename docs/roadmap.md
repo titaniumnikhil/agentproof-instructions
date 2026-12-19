@@ -10,8 +10,9 @@
 
 ## Candidates for later releases
 
-- Validate Make targets and Python entry points with dedicated parsers and fixtures.
-- Expand command working-directory support, including explicit package-manager workspace flags.
+- [x] Validate literal Make targets and command working directories.
+- Validate Python module invocations and package-manager workspace selectors.
+- Expand the labeled instruction corpus for accuracy review.
 - Model Cursor and Copilot applicability before comparing rules across scoped files.
 - Add a baseline format for teams adopting the tool on an existing repository.
 

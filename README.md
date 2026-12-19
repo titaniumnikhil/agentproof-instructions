@@ -37,8 +37,9 @@ Change the example instruction to `npm run test:unit` and scan it again. To chec
 | Input | What gets checked |
 | --- | --- |
 | AGENTS.md, CLAUDE.md, GEMINI.md, Cursor and Copilot instructions | Recursive discovery, including nested project instructions |
-| Markdown links, inline paths and literal script commands | Missing targets, directory/file mismatches, possible replacements |
+| Markdown links, inline paths and literal script commands | Missing targets, directory/file mismatches, possible replacements. Ambiguous inline paths carry heuristic confidence. |
 | npm, pnpm and Yarn explicit run commands | Script names in the nearest enclosing package.json |
+| Literal directory changes, quoted paths and Make targets | Working directories inside each shell fence, package directory options and simple Makefiles |
 | Repeated and opposing English directives | Heuristic warnings with both locations for human review |
 | Instruction length and YAML headers | Configurable line budget and basic front matter syntax |
 

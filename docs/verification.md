@@ -1,4 +1,8 @@
-# Release review for 0.1.0
+# Verification history
+
+The current [0.2.0 review](review-0.2.md) records fixes, new evidence and a score of 94/100.
+
+## Release review for 0.1.0
 
 ## Local execution evidence
 

@@ -7,7 +7,7 @@ You need Python 3.11 or newer. Download or clone the AgentProof source and open 
 - PowerShell: activate with `.\.venv\Scripts\Activate.ps1`. If execution policy prevents activation, use `.\.venv\Scripts\python.exe -m pip install .` and `.\.venv\Scripts\agentproof-instructions.exe check examples/shop` directly.
 - macOS and Linux: activate with `source .venv/bin/activate`. Use `python3` to create the environment if needed.
 
-Install with `python -m pip install .` and check `agentproof-instructions --version`. To install a downloaded wheel instead, run `python -m pip install ./agentproof_instructions-0.1.0-py3-none-any.whl` from the directory containing it. Installation retrieves missing dependencies.
+Install with `python -m pip install .` and check `agentproof-instructions --version`. To install a downloaded wheel instead, run `python -m pip install ./agentproof_instructions-0.2.0-py3-none-any.whl` from the directory containing it. Installation retrieves missing dependencies.
 
 Run `agentproof-instructions check examples/shop`. The sample intentionally fails on line 3. Open the example's package.json to see the actual script name, then edit the instruction to match it. Scan again. The expected result is one checked file and zero findings.
 
@@ -34,8 +34,11 @@ JSON results have `schema_version`, `files` and `findings`. Each finding contain
 - Files directly inside .cursor/rules ending in .mdc or .md, including under a subproject.
 - Root .github/copilot-instructions.md and .instructions.md files under .github/instructions.
 - Single-line Markdown links and images resolve relative to the document. Query strings and anchors are stripped. External URLs are skipped. Use relative links, forward slashes and exact filename case across platforms. Use a trailing slash to require a directory.
-- Inline code with a slash or a recognized file extension can identify a path. The containing instruction directory is its base. For Cursor rule files, the base is the directory containing .cursor. For Copilot-specific files, it is the root.
-- Inline commands and shell fences accept literal `npm run NAME`, `pnpm run NAME` and `yarn run NAME`. The closest package.json in scope supplies the script names. Explicit Python, Node and shell script invocations check the script file. A standalone `./script` is recognized inside a shell fence. Environment variables, shell pipelines, quoted arguments, Python module invocations and workspace flags have no validation rules. Fences with explicit directory changes are skipped.
+- Inline code with a slash or a recognized file extension can identify a path. Its findings are heuristic warnings because prose may use shorthand. Ellipsis path components are skipped. The containing instruction directory is its base. For Cursor rule files, the base is the directory containing .cursor. For Copilot-specific files, it is the root.
+- Inline commands and shell fences accept literal npm, pnpm and Yarn run commands. The closest package.json in scope supplies the script names. npm --prefix, pnpm --dir or -C, and yarn --cwd can select a package directory. Run arguments after a literal -- are accepted. Other run flags produce command.unsupported warnings.
+- Literal cd changes the directory for subsequent commands in the same fence, including commands joined with &&. Each fence starts in instruction scope. Inline chains have their own scope. Invalid or unsupported directory changes stop further checking in that fence. Missing directories produce findings.
+- Python, Node and shell script invocations check quoted or unquoted literal filenames. A standalone ./script also identifies a script. make with explicit targets checks the first GNUmakefile, makefile or Makefile in the working directory. Includes, variables, conditional directives, patterns and continuations produce a review warning.
+- Recognized command forms with expansions, pipelines, redirections, malformed quotes or other unsupported operators produce command.unsupported warnings. Other executables and Python module invocations have no validation rules. Script availability cannot establish runtime success.
 - Repeated directives must start with **always**, **never**, **do not**, **must**, **use** or **run**. Matching normalizes case, whitespace and final periods or exclamation marks. Opposites must start with literally opposed prefixes and have identical remaining text. Examples include “Always run tests” and “Never run tests.” Interpret both findings in context. Same-directory AGENTS.md, CLAUDE.md and GEMINI.md share a comparison group. Other files are compared internally.
 - A leading YAML header must be a mapping and close within the first 201 lines. Scope metadata is not interpreted. The Markdown checks skip HTML blocks, paragraphs with HTML comments, multiline code spans and non-shell code fences.
 
@@ -57,6 +60,7 @@ The positive line limit defaults to 250 and accepts up to 100000. Directory excl
 | path.directory / path.file | Target has the wrong type for the reference |
 | path.boundary | Target is outside the inventory or traverses an excluded or linked location |
 | command.script / command.manifest | Missing named script or enclosing manifest |
+| command.target / command.unsupported | Missing Make target or recognized syntax needing manual review |
 | rule.duplicate / rule.opposite | Heuristic comparison with another directive |
 | size.lines | Heuristic file length warning |
 | input.frontmatter / input.empty | Invalid header or no discovered files |
@@ -83,7 +87,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
-      - run: python -m pip install https://github.com/titaniumnikhil/agentproof-instructions/releases/download/v0.1.0/agentproof_instructions-0.1.0-py3-none-any.whl
+      - run: python -m pip install https://github.com/titaniumnikhil/agentproof-instructions/releases/download/v0.2.0/agentproof_instructions-0.2.0-py3-none-any.whl
       - run: agentproof-instructions check --strict
 ```
 

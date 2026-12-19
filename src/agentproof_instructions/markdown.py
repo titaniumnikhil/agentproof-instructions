@@ -17,7 +17,7 @@ SHELL = {"", "sh", "shell", "bash", "console", "zsh", "powershell", "ps1"}
 
 @dataclass(frozen=True)
 class Evidence:
-    kind: Literal["link", "code", "shell", "rule", "frontmatter"]
+    kind: Literal["link", "code", "shell", "rule", "frontmatter", "reset"]
     line: int
     text: str
 
@@ -45,8 +45,7 @@ def events(text: str) -> Iterator[Evidence]:
             continue
         start = block.map[0] + offset + 1
         if block.type == "fence" and block.info.strip().lower() in SHELL:
-            if re.search(r"(?im)^\s*(?:\$\s+)?(?:cd|pushd|popd|set-location)\b", block.content):
-                continue
+            yield Evidence("reset", start, "")
             for i, value in enumerate(block.content.splitlines(), start + 1):
                 yield Evidence("shell", i, value)
         if block.type != "inline":

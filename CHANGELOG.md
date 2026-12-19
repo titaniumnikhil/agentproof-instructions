@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- Validate literal cd commands and && chains, quoted script paths and package directory flags.
+- Check explicit targets in simple Makefiles. Dynamic Make syntax produces a review warning.
+- Report unsupported shell forms for recognized commands.
+- Treat ambiguous inline path references as heuristic warnings and skip ellipsis placeholders.
+- Check file identity before reading and metadata after reading, use no-follow opens where available, and recheck directory links before traversal.
+- Add regression coverage for directory scopes, package flags, mutation, Make syntax and a 2,000-file inventory.
+- Record scans of pinned public checkouts and retain the bounded command grammar and read-only operation.
+
 ## 0.1.0
 
 Initial release of AgentProof's local instruction checker.

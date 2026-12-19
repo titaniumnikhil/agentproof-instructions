@@ -5,19 +5,17 @@ from __future__ import annotations
 import json
 import posixpath
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from difflib import get_close_matches
 from pathlib import Path
 from urllib.parse import unquote
 
+from .commands import commands
 from .markdown import Evidence, events
 from .model import Finding, Options, Report, ScanError
 from .tree import Tree, read_text
 
 PATH = re.compile(r"[\w./@+-]+")
-NAME = r"[A-Za-z0-9_@.-][A-Za-z0-9_:@./-]*"
-PACKAGE = re.compile(rf"(?:npm|pnpm|yarn) run ({NAME})(?:\s+--\s+[\w .-]+)?")
-SCRIPT = re.compile(r"(?:python3?|bash|sh|node)\s+([\w./-]+\.(?:py|sh|js|mjs|cjs))(?:\s+[\w .-]+)?")
 OPPOSE = re.compile(r"(always|never|do not|must not|must) (.+)")
 
 
@@ -28,6 +26,104 @@ class Checker:
     previous: dict[tuple[str, str], tuple[str, int]] = field(default_factory=dict)
     polarity: dict[tuple[str, str, bool], tuple[str, int]] = field(default_factory=dict)
     scripts: dict[str, set[str]] = field(default_factory=dict)
+    directory: str | None = "."
+
+    def command_findings(self, doc: str, item: Evidence) -> list[Finding]:
+        scope = self.directory if item.kind == "shell" else self.tree.scope(doc)
+        if scope is None:
+            return []
+        findings = []
+        for command in commands(item.text):
+            result = None
+            if command.kind == "unsupported":
+                findings.append(
+                    Finding(
+                        doc,
+                        item.line,
+                        "command.unsupported",
+                        "warning",
+                        "deterministic",
+                        command.target,
+                        "Review this command manually.",
+                    )
+                )
+                if item.kind == "shell":
+                    self.directory = None
+                break
+            if command.kind == "directory":
+                key, kind = self.tree.locate(scope, command.target)
+                result = self.path(doc, item.line, command.target.rstrip("/") + "/", scope)
+                if kind != "dir":
+                    if result:
+                        findings.append(result)
+                    if item.kind == "shell":
+                        self.directory = None
+                    break
+                scope = key
+                if item.kind == "shell":
+                    self.directory = scope
+            elif command.kind == "package":
+                key, kind = self.tree.locate(scope, command.directory)
+                if kind != "dir":
+                    result = self.path(doc, item.line, command.directory.rstrip("/") + "/", scope)
+                else:
+                    result = self.package(doc, item.line, command.target, key)
+            elif command.kind == "script":
+                result = self.path(doc, item.line, command.target, scope, script=True)
+            elif command.kind == "make":
+                result = self.make(doc, item.line, command.target, scope)
+            if result:
+                findings.append(result)
+        return findings
+
+    def make(self, doc: str, line: int, target: str, scope: str) -> Finding | None:
+        key = next(
+            (
+                posixpath.join(scope, name)
+                for name in ("GNUmakefile", "makefile", "Makefile")
+                if posixpath.normpath(posixpath.join(scope, name)) in self.tree.kinds
+            ),
+            None,
+        )
+        if key is None:
+            return Finding(
+                doc,
+                line,
+                "command.manifest",
+                "error",
+                "deterministic",
+                "Make command has no Makefile in its working directory.",
+                "Update the command or add its build file.",
+            )
+        body = read_text(self.tree.root / key)
+        # Dynamic Make features can introduce targets outside this file.
+        dynamic = re.search(r"(?m)^(?:-?include|sinclude|define|ifeq|ifneq|ifdef|ifndef)\b", body)
+        if dynamic or any(c in body for c in ("$", "%", "\\")):
+            return Finding(
+                doc,
+                line,
+                "command.unsupported",
+                "warning",
+                "deterministic",
+                "Makefile uses dynamic syntax.",
+                "Review target availability manually.",
+                key,
+            )
+        targets = {
+            t for match in re.finditer(r"(?m)^([\w. /-]+):(?!=)", body) for t in match[1].split()
+        }
+        if target not in targets:
+            return Finding(
+                doc,
+                line,
+                "command.target",
+                "error",
+                "deterministic",
+                f"Target '{target}' is absent from {key}.",
+                "Update the target or define it in the Makefile.",
+                key,
+            )
+        return None
 
     def path(
         self, doc: str, line: int, raw: str, base: str, *, script: bool = False
@@ -44,7 +140,7 @@ class Checker:
                 "Target is outside the checked inventory.",
                 "Review the reference or use an included repository path.",
             )
-        wanted = "dir" if target.endswith("/") else "file"
+        wanted = "dir" if target.endswith("/") and not script else "file"
         if kind == "missing":
             return Finding(
                 doc,
@@ -166,13 +262,7 @@ class Checker:
             if not raw or re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", raw) or raw.startswith("//"):
                 return None
             return self.path(doc, item.line, unquote(raw), posixpath.dirname(doc) or ".")
-        value = item.text.strip().removeprefix("$ ").strip()
-        if match := PACKAGE.fullmatch(value):
-            return self.package(doc, item.line, match[1], scope)
-        if match := SCRIPT.fullmatch(value):
-            return self.path(doc, item.line, match[1], scope, script=True)
-        if item.kind == "shell" and re.fullmatch(r"\./[\w./-]+", value):
-            return self.path(doc, item.line, value, scope, script=True)
+        value = item.text.strip()
         if (
             item.kind == "code"
             and PATH.fullmatch(value)
@@ -181,7 +271,16 @@ class Checker:
                 or re.search(r"\.(?:md|toml|json|ya?ml|py|js|ts|sh|txt|tsx|css|rs|go)$", value)
             )
         ):
-            return self.path(doc, item.line, value, scope)
+            if "..." in value.split("/"):
+                return None
+            result = self.path(doc, item.line, value, scope)
+            if result:
+                return replace(
+                    result,
+                    severity="warning",
+                    confidence="heuristic",
+                    advice=result.advice + " Inline paths may be contextual shorthand.",
+                )
         return None
 
 
@@ -230,6 +329,14 @@ def scan(root: Path) -> tuple[Report, Options]:
                 )
             )
         for item in events(body):
+            if item.kind == "reset":
+                checker.directory = tree.scope(doc)
+                continue
+            if item.kind in {"code", "shell"}:
+                parsed = commands(item.text)
+                if parsed:
+                    report.findings.extend(checker.command_findings(doc, item))
+                    continue
             result = checker.check(doc, item)
             if result:
                 report.findings.append(result)

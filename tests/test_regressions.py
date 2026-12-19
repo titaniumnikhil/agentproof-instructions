@@ -3,7 +3,8 @@ from agentproof_instructions.scan import scan
 
 def test_working_directory_change(tmp_path):
     (tmp_path / "AGENTS.md").write_text("~~~bash\ncd other\nnpm run build\n~~~")
-    assert scan(tmp_path)[0].findings == []
+    (finding,) = scan(tmp_path)[0].findings
+    assert (finding.rule, finding.line) == ("path.missing", 2)
 
 
 def test_multiline_code_is_opaque(tmp_path):
