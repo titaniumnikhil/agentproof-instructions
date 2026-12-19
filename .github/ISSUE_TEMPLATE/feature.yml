@@ -1,0 +1,10 @@
+name: Feature request
+description: Suggest a check for a concrete repository example
+body:
+  - type: textarea
+    id: usecase
+    attributes:
+      label: What instruction should AgentProof check?
+      description: Include an example of a true finding and a similar case that should pass.
+    validations:
+      required: true

@@ -1,0 +1,2 @@
+# The tutorial contains a deliberately stale instruction.
+exclude_dirs = ["examples"]

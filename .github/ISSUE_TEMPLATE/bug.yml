@@ -1,0 +1,20 @@
+name: Bug report
+description: Report a crash, missed check or incorrect finding
+body:
+  - type: textarea
+    id: example
+    attributes:
+      label: Smallest instruction file and directory layout that reproduce the problem
+      description: Use a fictional example and remove private information.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Command, actual output and expected result
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: AgentProof version, Python version and operating system
