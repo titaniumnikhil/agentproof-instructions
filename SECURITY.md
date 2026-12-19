@@ -1,6 +1,6 @@
 # Security
 
-The 0.3.x line receives security fixes. For sensitive issues, use the repository's **Security → Report a vulnerability** control if available. If private reporting is unavailable, open an issue asking for a private contact channel and omit sensitive details.
+The 0.4.x line receives security fixes. For sensitive issues, use the repository's **Security → Report a vulnerability** control if available. If private reporting is unavailable, open an issue asking for a private contact channel and omit sensitive details.
 
 ## What the scanner reads
 
@@ -17,3 +17,9 @@ The release review and exact dependency audit scope are in [verification](docs/v
 Before reading, the scanner checks ancestor links and file identity. It compares size and modification metadata after reading, and uses no-follow opens where the platform supports them. Discovery rechecks each directory before enumeration. These checks detect common replacement races. A stationary isolated checkout remains required because portable checks cannot make the entire tree atomic.
 
 Workspace resolution reads only checked manifests and bounded YAML nodes. Python module checks consult filenames and static dependency metadata without importing modules, resolving installed packages or executing package-manager commands. Project metadata reads have a combined 16 MiB limit, and workspace discovery is capped at 5,000 candidate manifests.
+
+## Version 0.4 traversal and mutation protection
+
+POSIX opens traverse each path component using no-follow flags and directory descriptors. Windows pins ancestor directory names and opens file data with read sharing only. Reparse-point attributes are checked on opened native handles. Directory enumeration uses the same traversal guards. The final inventory pass compares identities and metadata, and consumed text is read again and compared before a report is returned. Detected changes and native sharing violations fail the scan.
+
+These checks strengthen traversal containment and detect persistent mutation. They do not establish a filesystem-wide atomic snapshot. A process can still change data between verification operations, POSIX permits writes to an already-open file, and privileged processes or unusual filesystem behavior may defeat assumptions. Use an OS or filesystem snapshot or an isolated immutable checkout when atomic evidence is required. General semantic consistency also remains a heuristic review task.

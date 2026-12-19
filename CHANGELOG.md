@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- Normalize a bounded English directive grammar across modal verbs, negation, action synonyms and test-suite wording. Report opposing actions with both source locations and heuristic confidence.
+- Defer conditional and alternative directives that need richer context reasoning.
+- Open POSIX input paths through pinned directory descriptors with no-follow flags.
+- Pin Windows ancestor directories and use native sharing restrictions to block file writes and renames during reads.
+- Rewalk inventory before completing the scan and compare the exact text of every consumed input again before returning a report.
+- Add paraphrase, scope, mutation, cross-process sharing and POSIX parent-swap regression tests.
+
 ## 0.3.0
 
 - Check Python module invocations using local source, package entry points, standard-library names and declared dependencies.

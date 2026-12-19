@@ -42,7 +42,7 @@ Change the example instruction to `npm run test:unit` and scan it again. To chec
 | npm, pnpm and Yarn workspace commands | Membership, selectors and scripts in selected package manifests |
 | Python module invocations | Local module files, package entry points and declared dependencies, with heuristic warnings |
 | Literal directory changes, quoted paths and Make targets | Working directories inside each shell fence, package directory options and simple Makefiles |
-| Repeated and opposing English directives | Heuristic warnings with both locations for human review |
+| Repeated and opposing English directives | Heuristic normalization of modals, negation and selected action synonyms, with both evidence locations |
 | Instruction length and YAML headers | Configurable line budget and basic front matter syntax |
 
 Scans read the working tree. They run offline, leave files untouched and never execute instruction commands. A clean report means the supported checks found no issues. See the [supported grammar, configuration and exit codes](docs/guide.md) and the [security model](SECURITY.md).

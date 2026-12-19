@@ -13,3 +13,5 @@ The scanner has two direct runtime dependencies. Python's standard library handl
 The command module tokenizes a bounded POSIX-style grammar without executing it. The checker keeps working-directory state within each shell fence and validates parsed commands against the inventory. Inline chains have separate scope. Unsupported forms generate review warnings. File reads verify descriptor identity and metadata changes before returning text.
 
 The project metadata module reads package manifests, workspace declarations and Python dependency files from the bounded inventory. It resolves workspace selectors using cached membership and checks Python module paths without importing code. Static declaration and source evidence is separate from runtime availability.
+
+The filesystem layer opens paths through pinned directory handles or POSIX directory descriptors. The input audit records consumed text using a context-local registry. A second inventory comparison and exact-text reread run before a report returns. The semantic layer normalizes supported directive wording into an action and polarity while deferring conditionals.

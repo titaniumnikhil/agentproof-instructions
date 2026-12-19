@@ -21,7 +21,7 @@ def test_mutation_during_read(tmp_path, monkeypatch):
         return original(fd)
 
     monkeypatch.setattr(os, "fstat", mutate)
-    with pytest.raises(ScanError, match="changed while being read"):
+    with pytest.raises(PermissionError if os.name == "nt" else ScanError):
         read_text(path)
 
 

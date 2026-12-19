@@ -93,17 +93,19 @@ def test_shell_comments():
 
 
 def test_replacement_before_read(tmp_path, monkeypatch):
+    import agentproof_instructions.tree as tree
+
     put(tmp_path, "input.md", "first")
     path = tmp_path / "input.md"
-    real_open = os.open
+    real_open = tree.guarded_path
 
-    def replace(name, flags, *args, **kwargs):
+    def replace(name, *args, **kwargs):
         replacement = tmp_path / "replacement"
         replacement.write_text("other")
         os.replace(replacement, path)
-        return real_open(name, flags, *args, **kwargs)
+        return real_open(name, *args, **kwargs)
 
-    monkeypatch.setattr(os, "open", replace)
+    monkeypatch.setattr(tree, "guarded_path", replace)
     with pytest.raises(ScanError, match="changed"):
         read_text(path)
 

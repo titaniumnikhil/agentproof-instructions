@@ -352,5 +352,77 @@
         "deterministic"
       ]
     ]
+  },
+  {
+    "id": "semantic-opposite-0",
+    "description": "Paraphrased directives normalize to opposite actions.",
+    "files": {
+      "AGENTS.md": "Always execute the test suite.\n\nNever run tests."
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        3,
+        "rule.opposite",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "semantic-opposite-1",
+    "description": "Paraphrased directives normalize to opposite actions.",
+    "files": {
+      "AGENTS.md": "You must modify generated files.\n\nAvoid editing generated files."
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        3,
+        "rule.opposite",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "semantic-opposite-2",
+    "description": "Paraphrased directives normalize to opposite actions.",
+    "files": {
+      "AGENTS.md": "Agents shall invoke unit tests.\n\nDon't run unit tests."
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        3,
+        "rule.opposite",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "semantic-context-0",
+    "description": "Conditional or alternative wording requires human interpretation.",
+    "files": {
+      "AGENTS.md": "Run tests if files changed.\n\nNever run tests unless asked."
+    },
+    "expected": []
+  },
+  {
+    "id": "semantic-context-1",
+    "description": "Conditional or alternative wording requires human interpretation.",
+    "files": {
+      "AGENTS.md": "Use npm or pnpm.\n\nAvoid using npm."
+    },
+    "expected": []
+  },
+  {
+    "id": "semantic-context-2",
+    "description": "Conditional or alternative wording requires human interpretation.",
+    "files": {
+      "AGENTS.md": "Only run tests.\n\nNever run tests."
+    },
+    "expected": []
   }
 ]

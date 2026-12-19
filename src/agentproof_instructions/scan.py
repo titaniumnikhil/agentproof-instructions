@@ -9,14 +9,15 @@ from difflib import get_close_matches
 from pathlib import Path
 from urllib.parse import unquote
 
+from .audit import ACTIVE_AUDIT, InputAudit
 from .commands import Command, commands
 from .markdown import Evidence, events
 from .model import Finding, Options, Report, ScanError
 from .project import ProjectMetadata
+from .semantics import directive
 from .tree import Tree, read_text
 
 PATH = re.compile(r"[\w./@+-]+")
-OPPOSE = re.compile(r"(always|never|do not|must not|must) (.+)")
 
 
 @dataclass
@@ -276,11 +277,11 @@ class Checker:
                 "Review both locations before consolidating.",
                 *prior,
             )
-        match = OPPOSE.fullmatch(phrase)
-        if match:
-            negative = match[1] in {"never", "do not", "must not"}
-            other = self.polarity.get((group, match[2], not negative))
-            self.polarity[group, match[2], negative] = (doc, item.line)
+        meaning = directive(phrase)
+        if meaning:
+            action, negative = meaning
+            other = self.polarity.get((group, action, not negative))
+            self.polarity.setdefault((group, action, negative), (doc, item.line))
             if other:
                 return Finding(
                     doc,
@@ -288,7 +289,7 @@ class Checker:
                     "rule.opposite",
                     "warning",
                     "heuristic",
-                    "Opposite directives share the same wording.",
+                    "Directives require and prohibit the same normalized action.",
                     "Compare their conditions and clarify which applies.",
                     *other,
                 )
@@ -338,6 +339,19 @@ class Checker:
 
 
 def scan(root: Path) -> tuple[Report, Options]:
+    audit = InputAudit()
+    token = ACTIVE_AUDIT.set(audit)
+    try:
+        report, options = scan_checkout(root)
+    finally:
+        ACTIVE_AUDIT.reset(token)
+    for path, expected in audit.inputs.items():
+        if read_text(path) != expected:
+            raise ScanError("Scan evidence changed before verification. Retry the scan.")
+    return report, options
+
+
+def scan_checkout(root: Path) -> tuple[Report, Options]:
     if not root.is_dir():
         raise ScanError("Scan root must be an existing directory.")
     root = root.resolve()
@@ -394,5 +408,6 @@ def scan(root: Path) -> tuple[Report, Options]:
             result = checker.check(doc, item)
             if result:
                 report.findings.append(result)
+    tree.verify(options)
     report.findings = sorted({f for f in report.findings if f.rule not in options.ignore})
     return report, options

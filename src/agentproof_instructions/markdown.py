@@ -67,5 +67,8 @@ def events(text: str) -> Iterator[Evidence]:
                         yield Evidence("link", i, dest)
                 elif child.type == "code_inline":
                     yield Evidence("code", i, child.content)
-            if re.match(r"(?i)^(always|never|do not|must|use|run)\s+", value.strip()):
+            if re.match(
+                r"(?i)^(?:(?:you|agents?)\s+)?(?:always|never|do not|don't|must|should|shall|avoid|use|run|execute|invoke|edit|modify|change|delete|remove|erase|utilize|commit|install|format|test)\s+",
+                value.strip(),
+            ):
                 yield Evidence("rule", i, value.strip())

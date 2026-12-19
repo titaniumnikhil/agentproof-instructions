@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 from difflib import get_close_matches
 from pathlib import Path, PurePosixPath
 
+from .audit import ACTIVE_AUDIT
+from .filesystem import guarded_entries, guarded_path
 from .model import Options, ScanError
 
 SKIP = {
@@ -32,6 +34,19 @@ MAX_BYTES = 512 * 1024
 MAX_ENTRIES = 100_000
 
 
+def fingerprint(info: os.stat_result) -> tuple[int, ...]:
+    return (
+        info.st_dev,
+        info.st_ino,
+        info.st_mode,
+        info.st_size,
+        info.st_mtime_ns,
+        info.st_ctime_ns,
+        info.st_nlink,
+        getattr(info, "st_file_attributes", 0),
+    )
+
+
 def is_link(info: os.stat_result) -> bool:
     return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & 0x400)
 
@@ -44,26 +59,36 @@ def read_text(path: Path) -> str:
     if is_link(info) or not stat.S_ISREG(info.st_mode):
         raise ScanError(f"Expected a regular, unlinked file: {path.name}")
     if info.st_size <= MAX_BYTES:
-        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
-        flags |= getattr(os, "O_NONBLOCK", 0)
-        with os.fdopen(os.open(path, flags), "rb") as stream:
-            opened = os.fstat(stream.fileno())
-            if not stat.S_ISREG(opened.st_mode) or (
-                info.st_dev,
-                info.st_ino,
-                info.st_size,
-                info.st_mtime_ns,
-            ) != (opened.st_dev, opened.st_ino, opened.st_size, opened.st_mtime_ns):
-                raise ScanError("Input changed while being opened.")
-            data = stream.read(MAX_BYTES + 1)
-            after = os.fstat(stream.fileno())
-            if (opened.st_size, opened.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
-                raise ScanError("Input changed while being read.")
-        if len(data) <= MAX_BYTES:
-            try:
-                return data.decode("utf-8-sig")
-            except UnicodeDecodeError as exc:
-                raise ScanError(f"Expected UTF-8 text: {path.name}") from exc
+        with guarded_path(path) as descriptor:
+            if not isinstance(descriptor, int):
+                raise ScanError("Expected a file descriptor.")
+            text = decode_input(path, info, descriptor)
+            audit = ACTIVE_AUDIT.get()
+            if audit is not None:
+                audit.record(path, text)
+            return text
+    raise ScanError(f"Input exceeds {MAX_BYTES} bytes: {path.name}")
+
+
+def decode_input(path: Path, info: os.stat_result, descriptor: int) -> str:
+    with os.fdopen(os.dup(descriptor), "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        if not stat.S_ISREG(opened.st_mode) or (
+            info.st_dev,
+            info.st_ino,
+            info.st_size,
+            info.st_mtime_ns,
+        ) != (opened.st_dev, opened.st_ino, opened.st_size, opened.st_mtime_ns):
+            raise ScanError("Input changed while being opened.")
+        data = stream.read(MAX_BYTES + 1)
+        after = os.fstat(stream.fileno())
+        if (opened.st_size, opened.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+            raise ScanError("Input changed while being read.")
+    if len(data) <= MAX_BYTES:
+        try:
+            return data.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise ScanError(f"Expected UTF-8 text: {path.name}") from exc
     raise ScanError(f"Input exceeds {MAX_BYTES} bytes: {path.name}")
 
 
@@ -84,19 +109,21 @@ class Tree:
     docs: list[str] = field(default_factory=list)
     names: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
     siblings: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
+    fingerprints: dict[str, tuple[int, ...]] = field(default_factory=dict)
 
     @classmethod
     def discover(cls, root: Path, options: Options) -> Tree:
         tree = cls(root)
+        tree.fingerprints["."] = fingerprint(root.lstat())
         stack = [root]
         excluded = SKIP.union(options.exclude_dirs)
         while stack:
             directory = stack.pop()
             if is_link(directory.lstat()):
                 raise ScanError("Directory became a filesystem link during discovery.")
-            with os.scandir(directory) as entries:
+            with guarded_entries(directory) as entries:
                 for item in entries:
-                    path = Path(item.path)
+                    path = directory / item.name
                     key = path.relative_to(root).as_posix()
                     info = item.stat(follow_symlinks=False)
                     kind = "blocked"
@@ -109,6 +136,7 @@ class Tree:
                             kind = "file"
                     tree.kinds[key] = kind
                     if kind == "file" or kind == "dir":
+                        tree.fingerprints[key] = fingerprint(info)
                         tree.names[item.name].append(key)
                         tree.siblings[posixpath.dirname(key)].append(key)
                     if instruction(key) and kind != "dir":
@@ -117,8 +145,16 @@ class Tree:
                         tree.docs.append(key)
                     if len(tree.kinds) > MAX_ENTRIES or len(tree.docs) > 1000:
                         raise ScanError("Inventory limit reached. Narrow the scan directory.")
+        for key in tree.fingerprints:
+            if tree.kinds[key] == "dir":
+                tree.fingerprints[key] = fingerprint((root / key).lstat())
         tree.docs.sort()
         return tree
+
+    def verify(self, options: Options) -> None:
+        fresh = Tree.discover(self.root, options)
+        if fresh.kinds != self.kinds or fresh.fingerprints != self.fingerprints:
+            raise ScanError("Checkout changed during scanning. Retry from a stable checkout.")
 
     def locate(self, base: str, target: str) -> tuple[str, str]:
         key = posixpath.normpath(posixpath.join(base, target))
