@@ -29,3 +29,9 @@ def test_cd_boundary(tmp_path):
     (tmp_path / "AGENTS.md").write_text("~~~sh\ncd .. && npm run build\n~~~")
     (f,) = scan(tmp_path)[0].findings
     assert f.rule == "path.boundary"
+
+
+def test_inline_relative_directory_is_a_path(tmp_path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "AGENTS.md").write_text("Read files in `./docs/`.")
+    assert not scan(tmp_path)[0].findings

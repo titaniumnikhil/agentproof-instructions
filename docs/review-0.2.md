@@ -13,9 +13,9 @@ The previous release scored 88/100. This review gives 0.2.0 **94/100** using the
 
 ## Local verification
 
-Windows x64 development run completed with **91 tests passing**, zero skips. Ruff lint and formatting checks passed. Strict mypy passed across seven source modules. The strict repository scan reported no findings.
+Windows x64 development run completed with **92 tests passing**, zero skips. Ruff lint and formatting checks passed. Strict mypy passed across seven source modules. The strict repository scan reported no findings.
 
-The built 0.2.0 wheel was installed over 0.1.0 on Python 3.11.18, 3.14.11 and 3.15.3. All 91 tests passed on each interpreter and the installed command reported 0.2.0. This also verifies the upgrade path.
+The built 0.2.0 wheel was installed over 0.1.0 on Python 3.11.18, 3.14.11 and 3.15.3. All 92 tests passed on each interpreter and the installed command reported 0.2.0. This also verifies the upgrade path.
 
 pip-audit checked the resolved runtime dependency set again and reported no known vulnerabilities. The audited versions were markdown-it-py 4.4.0, mdurl 0.1.2 and PyYAML 6.0.5. This advisory result is scoped to those versions and the audit time.
 

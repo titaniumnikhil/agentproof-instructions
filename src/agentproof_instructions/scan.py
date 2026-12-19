@@ -333,7 +333,8 @@ def scan(root: Path) -> tuple[Report, Options]:
                 checker.directory = tree.scope(doc)
                 continue
             if item.kind in {"code", "shell"}:
-                parsed = commands(item.text)
+                inline_path = item.kind == "code" and PATH.fullmatch(item.text)
+                parsed = [] if inline_path else commands(item.text)
                 if parsed:
                     report.findings.extend(checker.command_findings(doc, item))
                     continue
