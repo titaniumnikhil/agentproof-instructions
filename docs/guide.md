@@ -7,7 +7,7 @@ You need Python 3.11 or newer. Download or clone the AgentProof source and open 
 - PowerShell: activate with `.\.venv\Scripts\Activate.ps1`. If execution policy prevents activation, use `.\.venv\Scripts\python.exe -m pip install .` and `.\.venv\Scripts\agentproof-instructions.exe check examples/shop` directly.
 - macOS and Linux: activate with `source .venv/bin/activate`. Use `python3` to create the environment if needed.
 
-Install with `python -m pip install .` and check `agentproof-instructions --version`. To install a downloaded wheel instead, run `python -m pip install ./agentproof_instructions-0.2.0-py3-none-any.whl` from the directory containing it. Installation retrieves missing dependencies.
+Install with `python -m pip install .` and check `agentproof-instructions --version`. To install a downloaded wheel instead, run `python -m pip install ./agentproof_instructions-0.3.0-py3-none-any.whl` from the directory containing it. Installation retrieves missing dependencies.
 
 Run `agentproof-instructions check examples/shop`. The sample intentionally fails on line 3. Open the example's package.json to see the actual script name, then edit the instruction to match it. Scan again. The expected result is one checked file and zero findings.
 
@@ -38,9 +38,24 @@ JSON results have `schema_version`, `files` and `findings`. Each finding contain
 - Inline commands and shell fences accept literal npm, pnpm and Yarn run commands. The closest package.json in scope supplies the script names. npm --prefix, pnpm --dir or -C, and yarn --cwd can select a package directory. Run arguments after a literal -- are accepted. Other run flags produce command.unsupported warnings.
 - Literal cd changes the directory for subsequent commands in the same fence, including commands joined with &&. Each fence starts in instruction scope. Inline chains have their own scope. Invalid or unsupported directory changes stop further checking in that fence. Missing directories produce findings.
 - Python, Node and shell script invocations check quoted or unquoted literal filenames. A standalone ./script also identifies a script. make with explicit targets checks the first GNUmakefile, makefile or Makefile in the working directory. Includes, variables, conditional directives, patterns and continuations produce a review warning.
-- Recognized command forms with expansions, pipelines, redirections, malformed quotes or other unsupported operators produce command.unsupported warnings. Other executables and Python module invocations have no validation rules. Script availability cannot establish runtime success.
+- Recognized command forms with expansions, pipelines, redirections, malformed quotes or other unsupported operators produce command.unsupported warnings. Other executables have no validation rules. Script availability cannot establish runtime success.
+- Python module invocations and package workspace selectors have additional checks described below. Inline scoped package names such as @team/ui are treated as package names.
 - Repeated directives must start with **always**, **never**, **do not**, **must**, **use** or **run**. Matching normalizes case, whitespace and final periods or exclamation marks. Opposites must start with literally opposed prefixes and have identical remaining text. Examples include “Always run tests” and “Never run tests.” Interpret both findings in context. Same-directory AGENTS.md, CLAUDE.md and GEMINI.md share a comparison group. Other files are compared internally.
 - A leading YAML header must be a mapping and close within the first 201 lines. Scope metadata is not interpreted. The Markdown checks skip HTML blocks, paragraphs with HTML comments, multiline code spans and non-shell code fences.
+
+### Python modules
+
+Use `python -m package.module` or `python3 -m package.module`. The checker looks for a literal .py file or package __main__.py under the command's working directory and its conventional src directory. An absent local entry point or unrecognized module produces a command.module heuristic warning. The scanner also recognizes top-level standard-library names and normalized distribution names in the nearest pyproject.toml or conventional requirements.txt, requirements-dev.txt and requirements-test.txt. This is evidence of declaration and location. Python's import path, installed packages, distribution aliases, native extensions, runtime execution and version-specific standard-library availability require separate verification. Requirements includes and remote URLs are skipped.
+
+### Workspace commands
+
+| Manager | Supported examples |
+| --- | --- |
+| npm | `npm -w @team/ui run build`, `npm run build --workspace=packages/ui`, `npm -w ui -w api run test`, `npm run test --workspaces` |
+| pnpm | `pnpm --filter @team/ui run build`, `pnpm -F ui test`, `pnpm --filter "./packages/**" run test`, `pnpm --filter "@team/*" run build`, `pnpm --filter ui exec tool` |
+| Yarn | `yarn workspace @team/ui run build` |
+
+npm and Yarn membership comes from the closest enclosing package.json containing a workspaces list or packages list. pnpm uses the closest pnpm-workspace.yaml. Membership patterns support literal path components, *, ?, ** and leading exclusions. The scanner uses only included checkout manifests, so ignored or generated packages are outside its inventory. It warns for unsupported workspace patterns, graph and git selectors, and ambiguous pnpm short names. The pnpm exec form checks selection only. Common pnpm test, build, lint and typecheck shorthand checks the script. For multi-package pnpm runs where at least one member defines the script, missing scripts in other selected members produce heuristic warnings because pnpm can skip those members. Explicit script checks do not resolve binaries or determine if a command will succeed.
 
 ## Configure a scan
 
@@ -61,6 +76,7 @@ The positive line limit defaults to 250 and accepts up to 100000. Directory excl
 | path.boundary | Target is outside the inventory or traverses an excluded or linked location |
 | command.script / command.manifest | Missing named script or enclosing manifest |
 | command.target / command.unsupported | Missing Make target or recognized syntax needing manual review |
+| command.module / command.workspace | Python module needing review or an unmatched workspace selection |
 | rule.duplicate / rule.opposite | Heuristic comparison with another directive |
 | size.lines | Heuristic file length warning |
 | input.frontmatter / input.empty | Invalid header or no discovered files |
@@ -87,7 +103,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
-      - run: python -m pip install https://github.com/titaniumnikhil/agentproof-instructions/releases/download/v0.2.0/agentproof_instructions-0.2.0-py3-none-any.whl
+      - run: python -m pip install https://github.com/titaniumnikhil/agentproof-instructions/releases/download/v0.3.0/agentproof_instructions-0.3.0-py3-none-any.whl
       - run: agentproof-instructions check --strict
 ```
 

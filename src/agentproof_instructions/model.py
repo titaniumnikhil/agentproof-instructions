@@ -7,6 +7,8 @@ from dataclasses import asdict, dataclass, field
 from typing import Literal
 
 RULES = {
+    "command.module",
+    "command.workspace",
     "command.unsupported",
     "command.target",
     "path.missing",

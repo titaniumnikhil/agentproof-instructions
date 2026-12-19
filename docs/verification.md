@@ -1,6 +1,6 @@
 # Verification history
 
-The current [0.2.0 review](review-0.2.md) records fixes, new evidence and a score of 94/100.
+The current [0.3.0 review](review-0.3.md) records fixes, new evidence and a maintainer score of 98/100. The [0.2.0 review](review-0.2.md) records the previous score of 94/100.
 
 ## Release review for 0.1.0
 

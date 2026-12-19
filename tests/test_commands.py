@@ -56,7 +56,7 @@ def test_inline_directory_does_not_leak(tmp_path):
         "npm run $(echo x)",
         'cd "oops',
         "pushd web",
-        "npm --workspace a run build",
+        "npm --workspaces --workspace b run build",
         "npm run a &&",
         "make -C web build",
     ],

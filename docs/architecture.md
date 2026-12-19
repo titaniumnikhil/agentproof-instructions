@@ -11,3 +11,5 @@ The report owns discovery results and sorted, deduplicated findings. Each findin
 The scanner has two direct runtime dependencies. Python's standard library handles TOML, JSON, the CLI, filesystem access and path suggestions. Tests exercise both the scanner interface and installed CLI behavior.
 
 The command module tokenizes a bounded POSIX-style grammar without executing it. The checker keeps working-directory state within each shell fence and validates parsed commands against the inventory. Inline chains have separate scope. Unsupported forms generate review warnings. File reads verify descriptor identity and metadata changes before returning text.
+
+The project metadata module reads package manifests, workspace declarations and Python dependency files from the bounded inventory. It resolves workspace selectors using cached membership and checks Python module paths without importing code. Static declaration and source evidence is separate from runtime availability.

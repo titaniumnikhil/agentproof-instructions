@@ -1,0 +1,356 @@
+[
+  {
+    "id": "python-flat",
+    "description": "A local top-level module is present.",
+    "files": {
+      "AGENTS.md": "Run `python -m build_tools`.\n",
+      "build_tools.py": "raise RuntimeError('must not run')"
+    },
+    "expected": []
+  },
+  {
+    "id": "python-src",
+    "description": "A conventional src layout contains the module.",
+    "files": {
+      "CLAUDE.md": "Run `python -m app.worker`.\n",
+      "src/app/worker.py": ""
+    },
+    "expected": []
+  },
+  {
+    "id": "python-stale-module",
+    "description": "A local package has no matching module.",
+    "files": {
+      "AGENTS.md": "Run `python -m app.legacy`.\n",
+      "src/app/current.py": ""
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        1,
+        "command.module",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "python-entry-point",
+    "description": "Package has no executable __main__ file.",
+    "files": {
+      "GEMINI.md": "Run `python -m tools`.\n",
+      "tools/__init__.py": ""
+    },
+    "expected": [
+      [
+        "GEMINI.md",
+        1,
+        "command.module",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "python-declared-tool",
+    "description": "Dependency is declared in a development group.",
+    "files": {
+      "AGENTS.md": "Run `python -m pytest`.\n",
+      "pyproject.toml": "[dependency-groups]\ntest = ['pytest>=8']"
+    },
+    "expected": []
+  },
+  {
+    "id": "python-stdlib",
+    "description": "Standard-library top-level name is recognized.",
+    "files": {
+      "AGENTS.md": "Run `python -m http.server`.\n"
+    },
+    "expected": []
+  },
+  {
+    "id": "python-cd",
+    "description": "Directory change affects resolution.",
+    "files": {
+      "AGENTS.md": "~~~bash\ncd backend && python -m service\n~~~",
+      "backend/service.py": ""
+    },
+    "expected": []
+  },
+  {
+    "id": "npm-name",
+    "description": "Run a script in the declared package.",
+    "files": {
+      "AGENTS.md": "Run `npm run build --workspace=@team/ui`.\n",
+      "package.json": "{\"workspaces\":[\"packages/*\"],\"scripts\":{\"build\":\"echo root\"}}",
+      "packages/ui/package.json": "{\"name\":\"@team/ui\",\"scripts\":{\"build\":\"echo ui\"}}",
+      "packages/api/package.json": "{\"name\":\"@team/api\",\"scripts\":{\"test\":\"echo api\"}}",
+      "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n"
+    },
+    "expected": []
+  },
+  {
+    "id": "npm-stale-script",
+    "description": "Root script must not hide missing member script.",
+    "files": {
+      "AGENTS.md": "Run `npm -w @team/api run build`.\n",
+      "package.json": "{\"workspaces\":[\"packages/*\"],\"scripts\":{\"build\":\"echo root\"}}",
+      "packages/ui/package.json": "{\"name\":\"@team/ui\",\"scripts\":{\"build\":\"echo ui\"}}",
+      "packages/api/package.json": "{\"name\":\"@team/api\",\"scripts\":{\"test\":\"echo api\"}}",
+      "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n"
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        1,
+        "command.script",
+        "error",
+        "deterministic"
+      ]
+    ]
+  },
+  {
+    "id": "npm-directory-group",
+    "description": "Directory selector includes both packages.",
+    "files": {
+      "AGENTS.md": "Run `npm -w packages run build`.\n",
+      "package.json": "{\"workspaces\":[\"packages/*\"],\"scripts\":{\"build\":\"echo root\"}}",
+      "packages/ui/package.json": "{\"name\":\"@team/ui\",\"scripts\":{\"build\":\"echo ui\"}}",
+      "packages/api/package.json": "{\"name\":\"@team/api\",\"scripts\":{\"test\":\"echo api\"}}",
+      "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n"
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        1,
+        "command.script",
+        "error",
+        "deterministic"
+      ]
+    ]
+  },
+  {
+    "id": "pnpm-glob",
+    "description": "Filtered multi-package runs may skip members without a script.",
+    "files": {
+      "CLAUDE.md": "Run `pnpm --filter '@team/*' run build`.\n",
+      "package.json": "{\"workspaces\":[\"packages/*\"],\"scripts\":{\"build\":\"echo root\"}}",
+      "packages/ui/package.json": "{\"name\":\"@team/ui\",\"scripts\":{\"build\":\"echo ui\"}}",
+      "packages/api/package.json": "{\"name\":\"@team/api\",\"scripts\":{\"test\":\"echo api\"}}",
+      "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n"
+    },
+    "expected": [
+      [
+        "CLAUDE.md",
+        1,
+        "command.script",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "pnpm-exec",
+    "description": "Selector exists. Executable runtime availability is outside this check.",
+    "files": {
+      "CLAUDE.md": "Run `pnpm --filter @team/ui exec tool`.\n",
+      "package.json": "{\"workspaces\":[\"packages/*\"],\"scripts\":{\"build\":\"echo root\"}}",
+      "packages/ui/package.json": "{\"name\":\"@team/ui\",\"scripts\":{\"build\":\"echo ui\"}}",
+      "packages/api/package.json": "{\"name\":\"@team/api\",\"scripts\":{\"test\":\"echo api\"}}",
+      "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n"
+    },
+    "expected": []
+  },
+  {
+    "id": "pnpm-unknown-selector",
+    "description": "No member matches the selector.",
+    "files": {
+      "AGENTS.md": "Run `pnpm --filter removed run test`.\n",
+      "package.json": "{\"workspaces\":[\"packages/*\"],\"scripts\":{\"build\":\"echo root\"}}",
+      "packages/ui/package.json": "{\"name\":\"@team/ui\",\"scripts\":{\"build\":\"echo ui\"}}",
+      "packages/api/package.json": "{\"name\":\"@team/api\",\"scripts\":{\"test\":\"echo api\"}}",
+      "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n"
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        1,
+        "command.workspace",
+        "error",
+        "deterministic"
+      ]
+    ]
+  },
+  {
+    "id": "pnpm-graph-selector",
+    "description": "Dependency graph syntax requires manual review.",
+    "files": {
+      "AGENTS.md": "Run `pnpm --filter @team/ui... run build`.\n",
+      "package.json": "{\"workspaces\":[\"packages/*\"],\"scripts\":{\"build\":\"echo root\"}}",
+      "packages/ui/package.json": "{\"name\":\"@team/ui\",\"scripts\":{\"build\":\"echo ui\"}}",
+      "packages/api/package.json": "{\"name\":\"@team/api\",\"scripts\":{\"test\":\"echo api\"}}",
+      "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n"
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        1,
+        "command.unsupported",
+        "warning",
+        "deterministic"
+      ]
+    ]
+  },
+  {
+    "id": "yarn-name",
+    "description": "Yarn package selector resolves by name.",
+    "files": {
+      "AGENTS.md": "Run `yarn workspace @team/ui run build`.\n",
+      "package.json": "{\"workspaces\":[\"packages/*\"],\"scripts\":{\"build\":\"echo root\"}}",
+      "packages/ui/package.json": "{\"name\":\"@team/ui\",\"scripts\":{\"build\":\"echo ui\"}}",
+      "packages/api/package.json": "{\"name\":\"@team/api\",\"scripts\":{\"test\":\"echo api\"}}",
+      "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n"
+    },
+    "expected": []
+  },
+  {
+    "id": "cursor-link",
+    "description": "Markdown link resolves against the rule file.",
+    "files": {
+      "app/.cursor/rules/test.mdc": "---\ndescription: test\n---\nSee [tests](../../tests/).\n",
+      "app/tests/test.py": ""
+    },
+    "expected": []
+  },
+  {
+    "id": "copilot-missing-link",
+    "description": "Missing explicit link target is deterministic.",
+    "files": {
+      ".github/copilot-instructions.md": "See [guide](../docs/guide.md).\n"
+    },
+    "expected": [
+      [
+        ".github/copilot-instructions.md",
+        1,
+        "path.missing",
+        "error",
+        "deterministic"
+      ]
+    ]
+  },
+  {
+    "id": "contextual-path",
+    "description": "An inline path may be shorthand, so the finding is heuristic.",
+    "files": {
+      "AGENTS.md": "Fixture shorthand `legacy/examples/` is used below.\n"
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        1,
+        "path.missing",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "package-name-prose",
+    "description": "A scoped package name is not a filesystem path.",
+    "files": {
+      "AGENTS.md": "The plugin is `@team/ui`.\n"
+    },
+    "expected": []
+  },
+  {
+    "id": "shell-script",
+    "description": "Script file exists and must remain unexecuted.",
+    "files": {
+      "AGENTS.md": "~~~bash\nbash scripts/check.sh\n~~~",
+      "scripts/check.sh": "exit 99"
+    },
+    "expected": []
+  },
+  {
+    "id": "make-target",
+    "description": "The literal Make target is absent.",
+    "files": {
+      "AGENTS.md": "Run `make check`.\n",
+      "Makefile": "test:\n\t@echo test\n"
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        1,
+        "command.target",
+        "error",
+        "deterministic"
+      ]
+    ]
+  },
+  {
+    "id": "opposite-rule",
+    "description": "Opposite directive with identical action.",
+    "files": {
+      "AGENTS.md": "Always run tests.\n\nNever run tests.\n"
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        3,
+        "rule.opposite",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "scoped-rules",
+    "description": "Separate directories may legitimately differ.",
+    "files": {
+      "alpha/AGENTS.md": "Always run tests.\n",
+      "beta/AGENTS.md": "Never run tests.\n"
+    },
+    "expected": []
+  },
+  {
+    "id": "external-link",
+    "description": "Remote links are not requested.",
+    "files": {
+      "AGENTS.md": "See [manual](https://example.org/no-file).\n"
+    },
+    "expected": []
+  },
+  {
+    "id": "encoded-boundary",
+    "description": "Percent-encoded traversal remains outside checked inventory.",
+    "files": {
+      "AGENTS.md": "See [outside](%2e%2e/private.md).\n"
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        1,
+        "path.boundary",
+        "warning",
+        "deterministic"
+      ]
+    ]
+  },
+  {
+    "id": "frontmatter",
+    "description": "YAML header must be a mapping.",
+    "files": {
+      "GEMINI.md": "---\n- invalid\n---\n"
+    },
+    "expected": [
+      [
+        "GEMINI.md",
+        1,
+        "input.frontmatter",
+        "error",
+        "deterministic"
+      ]
+    ]
+  }
+]

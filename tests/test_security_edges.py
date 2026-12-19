@@ -27,7 +27,11 @@ def test_mutation_during_read(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize(
     "command",
-    ["npm run build --workspace other", "npm -C other run build", "yarn --prefix other run build"],
+    [
+        "npm run build --workspaces --workspace second",
+        "npm -C other run build",
+        "yarn --prefix other run build",
+    ],
 )
 def test_package_flags_do_not_validate_wrong_scope(tmp_path, command):
     (tmp_path / "AGENTS.md").write_text(f"~~~sh\n{command}\n~~~")

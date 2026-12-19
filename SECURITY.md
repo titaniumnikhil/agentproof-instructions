@@ -1,6 +1,6 @@
 # Security
 
-The 0.2.x line receives security fixes. For sensitive issues, use the repository's **Security → Report a vulnerability** control if available. If private reporting is unavailable, open an issue asking for a private contact channel and omit sensitive details.
+The 0.3.x line receives security fixes. For sensitive issues, use the repository's **Security → Report a vulnerability** control if available. If private reporting is unavailable, open an issue asking for a private contact channel and omit sensitive details.
 
 ## What the scanner reads
 
@@ -15,3 +15,5 @@ For outside pull requests, use a read-only workflow without secrets. Install a t
 The release review and exact dependency audit scope are in [verification](docs/verification.md).
 
 Before reading, the scanner checks ancestor links and file identity. It compares size and modification metadata after reading, and uses no-follow opens where the platform supports them. Discovery rechecks each directory before enumeration. These checks detect common replacement races. A stationary isolated checkout remains required because portable checks cannot make the entire tree atomic.
+
+Workspace resolution reads only checked manifests and bounded YAML nodes. Python module checks consult filenames and static dependency metadata without importing modules, resolving installed packages or executing package-manager commands. Project metadata reads have a combined 16 MiB limit, and workspace discovery is capped at 5,000 candidate manifests.

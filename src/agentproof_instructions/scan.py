@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import posixpath
 import re
 from dataclasses import dataclass, field, replace
@@ -10,9 +9,10 @@ from difflib import get_close_matches
 from pathlib import Path
 from urllib.parse import unquote
 
-from .commands import commands
+from .commands import Command, commands
 from .markdown import Evidence, events
 from .model import Finding, Options, Report, ScanError
+from .project import ProjectMetadata
 from .tree import Tree, read_text
 
 PATH = re.compile(r"[\w./@+-]+")
@@ -27,13 +27,17 @@ class Checker:
     polarity: dict[tuple[str, str, bool], tuple[str, int]] = field(default_factory=dict)
     scripts: dict[str, set[str]] = field(default_factory=dict)
     directory: str | None = "."
+    metadata: ProjectMetadata = field(init=False)
 
-    def command_findings(self, doc: str, item: Evidence) -> list[Finding]:
+    def __post_init__(self) -> None:
+        self.metadata = ProjectMetadata(self.tree)
+
+    def command_findings(self, doc: str, item: Evidence, parsed: list[Command]) -> list[Finding]:
         scope = self.directory if item.kind == "shell" else self.tree.scope(doc)
         if scope is None:
             return []
         findings = []
-        for command in commands(item.text):
+        for command in parsed:
             result = None
             if command.kind == "unsupported":
                 findings.append(
@@ -62,18 +66,66 @@ class Checker:
                 scope = key
                 if item.kind == "shell":
                     self.directory = scope
-            elif command.kind == "package":
+            elif command.kind in {"package", "workspace"}:
                 key, kind = self.tree.locate(scope, command.directory)
                 if kind != "dir":
                     result = self.path(doc, item.line, command.directory.rstrip("/") + "/", scope)
-                else:
+                elif command.kind == "package":
                     result = self.package(doc, item.line, command.target, key)
+                else:
+                    findings.extend(self.workspace(doc, item.line, key, command))
+            elif command.kind == "module":
+                problem = self.metadata.module_problem(scope, command.target)
+                if problem:
+                    result = Finding(
+                        doc,
+                        item.line,
+                        "command.module",
+                        "warning",
+                        "heuristic",
+                        problem,
+                        "Review the module name, package entry point and intended Python environment.",
+                    )
             elif command.kind == "script":
                 result = self.path(doc, item.line, command.target, scope, script=True)
             elif command.kind == "make":
                 result = self.make(doc, item.line, command.target, scope)
             if result:
                 findings.append(result)
+        return findings
+
+    def workspace(self, doc: str, line: int, scope: str, command: Command) -> list[Finding]:
+        selected = self.metadata.select(scope, command.manager, command.selector)
+        if selected.problem:
+            return [
+                Finding(
+                    doc,
+                    line,
+                    "command.unsupported" if selected.uncertain else "command.workspace",
+                    "warning" if selected.uncertain else "error",
+                    "deterministic",
+                    selected.problem,
+                    "Review the workspace configuration and selector.",
+                    selected.evidence,
+                )
+            ]
+        if not command.target:
+            return []
+        findings = []
+        for manifest in selected.manifests:
+            result = self.package_script(doc, line, command.target, manifest)
+            if result:
+                findings.append(result)
+        if command.manager == "pnpm" and len(findings) < len(selected.manifests):
+            return [
+                replace(
+                    f,
+                    severity="warning",
+                    confidence="heuristic",
+                    advice=f.advice + " Filtered runs can skip packages without this script.",
+                )
+                for f in findings
+            ]
         return findings
 
     def make(self, doc: str, line: int, target: str, scope: str) -> Finding | None:
@@ -175,16 +227,15 @@ class Checker:
                 "Package command has no enclosing package.json.",
                 "Update the command or its project location.",
             )
+        return self.package_script(doc, line, name, manifest)
+
+    def package_script(self, doc: str, line: int, name: str, manifest: str) -> Finding | None:
         if manifest not in self.scripts:
-            try:
-                obj = json.loads(read_text(self.tree.root / manifest))
-                scripts = obj.get("scripts", {}) if isinstance(obj, dict) else None
-                if not isinstance(scripts, dict) or not all(
-                    isinstance(v, str) for v in scripts.values()
-                ):
-                    raise ValueError
-            except (ValueError, RecursionError) as exc:
-                raise ScanError(f"Invalid package manifest or scripts table: {manifest}") from exc
+            scripts = self.metadata.package(manifest).get("scripts", {})
+            if not isinstance(scripts, dict) or not all(
+                isinstance(v, str) for v in scripts.values()
+            ):
+                raise ScanError(f"Invalid package scripts table: {manifest}")
             self.scripts[manifest] = set(scripts)
         if name not in self.scripts[manifest]:
             candidates = get_close_matches(name, sorted(self.scripts[manifest]), n=1)
@@ -263,6 +314,8 @@ class Checker:
                 return None
             return self.path(doc, item.line, unquote(raw), posixpath.dirname(doc) or ".")
         value = item.text.strip()
+        if re.fullmatch(r"@[\w.-]+/[\w.-]+", value):
+            return None
         if (
             item.kind == "code"
             and PATH.fullmatch(value)
@@ -336,7 +389,7 @@ def scan(root: Path) -> tuple[Report, Options]:
                 inline_path = item.kind == "code" and PATH.fullmatch(item.text)
                 parsed = [] if inline_path else commands(item.text)
                 if parsed:
-                    report.findings.extend(checker.command_findings(doc, item))
+                    report.findings.extend(checker.command_findings(doc, item, parsed))
                     continue
             result = checker.check(doc, item)
             if result:

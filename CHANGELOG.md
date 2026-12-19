@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- Check Python module invocations using local source, package entry points, standard-library names and declared dependencies.
+- Resolve npm workspace names, directory selectors, repeated selectors and all-workspace runs, pnpm exact names and simple patterns, and Yarn workspace names.
+- Check pnpm workspace selectors for common script shorthand and exec commands.
+- Recognize scoped package names in prose and eliminate a false path warning found on public checkouts.
+- Bound aggregate project metadata reads, cache manifest lookups and reject linked workspace manifests.
+- Add 26 labeled instruction examples and regression tests spanning Python, JavaScript monorepos and mixed assistant formats.
+
+Module findings use heuristic warning severity because the application's actual Python environment may differ. Workspace graph selectors and complex shell forms still require review.
+
 ## 0.2.0
 
 - Validate literal cd commands and && chains, quoted script paths and package directory flags.
