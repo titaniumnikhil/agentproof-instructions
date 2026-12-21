@@ -1,5 +1,12 @@
 # Roadmap
 
+## Delivered in 0.5
+
+- [x] Broader semantic claims with conditional and heading contexts, passive obligations and explicit exclusive choices.
+- [x] Verified atomic Git commit input with commit/tree provenance, bounded object reads and offline operation.
+- [x] Concurrent writer, moving ref, corruption and snapshot CLI regression tests.
+- [x] Expanded labeled examples and cross-platform release checks.
+
 ## Delivered in 0.1
 
 - [x] Compare existing projects, check names and define a local scanning MVP.

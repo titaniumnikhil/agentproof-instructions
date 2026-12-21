@@ -32,6 +32,7 @@ jobs:
           python -m pytest -q
           python -m pip check
           agentproof-instructions check --strict
+          agentproof-instructions check --revision HEAD --strict
       - name: Publish the tested distributions
         env:
           GH_TOKEN: ${{ github.token }}

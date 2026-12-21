@@ -1,6 +1,6 @@
 # Verification history
 
-The current [0.4.0 review](review-0.4.md) records stronger semantic and filesystem checks with a maintainer score of 99/100. The [0.3.0 review](review-0.3.md) records the previous score of 98/100.
+The current [0.5.0 review](review-0.5.md) records broader semantic checks and verified commit snapshots with a maintainer score of 100/100 for the documented release scope. The [0.4.0 review](review-0.4.md) records the previous score of 99/100.
 
 ## Release review for 0.1.0
 

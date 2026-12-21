@@ -6,6 +6,7 @@ import os
 import posixpath
 import stat
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from difflib import get_close_matches
 from pathlib import Path, PurePosixPath
@@ -110,6 +111,13 @@ class Tree:
     names: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
     siblings: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
     fingerprints: dict[str, tuple[int, ...]] = field(default_factory=dict)
+    reader: Callable[[str], str] | None = None
+    source: dict[str, str] = field(default_factory=dict)
+
+    def read(self, key: str) -> str:
+        if self.reader is not None:
+            return self.reader(key)
+        return read_text(self.root / key)
 
     @classmethod
     def discover(cls, root: Path, options: Options) -> Tree:
@@ -152,6 +160,8 @@ class Tree:
         return tree
 
     def verify(self, options: Options) -> None:
+        if self.reader is not None:
+            return
         fresh = Tree.discover(self.root, options)
         if fresh.kinds != self.kinds or fresh.fingerprints != self.fingerprints:
             raise ScanError("Checkout changed during scanning. Retry from a stable checkout.")

@@ -43,9 +43,13 @@ Change the example instruction to `npm run test:unit` and scan it again. To chec
 | Python module invocations | Local module files, package entry points and declared dependencies, with heuristic warnings |
 | Literal directory changes, quoted paths and Make targets | Working directories inside each shell fence, package directory options and simple Makefiles |
 | Repeated and opposing English directives | Heuristic normalization of modals, negation and selected action synonyms, with both evidence locations |
+| Conditions, passive obligations and explicit exclusive tool choices | Broader semantic warnings within matching heading and condition scopes |
+| Git commit snapshots | Verified immutable commit evidence through --revision, with commit and tree IDs in reports |
 | Instruction length and YAML headers | Configurable line budget and basic front matter syntax |
 
-Scans read the working tree. They run offline, leave files untouched and never execute instruction commands. A clean report means the supported checks found no issues. See the [supported grammar, configuration and exit codes](docs/guide.md) and the [security model](SECURITY.md).
+Default scans read the working tree. Scans run offline, leave files untouched and never execute instruction commands. A clean report means the supported checks found no issues. See the [supported grammar, configuration and exit codes](docs/guide.md) and the [security model](SECURITY.md).
+
+For an atomic repository input, install Git 2.45 or newer and run `agentproof-instructions check . --revision HEAD --strict`. The report identifies the single commit used. This mode reads verified Git objects directly and uses the configuration stored in that commit. The working-tree mode checks local edits and retains its mutation detection.
 
 ## Project
 

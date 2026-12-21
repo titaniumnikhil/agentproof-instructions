@@ -24,4 +24,5 @@ jobs:
       - run: python -m ruff format --check .
       - run: python -m mypy
       - run: agentproof-instructions check --strict
+      - run: agentproof-instructions check --revision HEAD --strict
       - run: python -m build

@@ -24,6 +24,8 @@ def printable(value: str) -> str:
 
 def render(report: Report) -> str:
     lines = [f"Checked {len(report.files)} instruction file(s)."]
+    if report.source:
+        lines.append(f"Git commit {report.source['commit']}")
     for f in report.findings:
         label = f"{f.severity.upper()} [{f.rule}, {f.confidence}] {f.file}:{f.line}"
         evidence = f" (see {f.related_file}" if f.related_file else ""
@@ -46,9 +48,12 @@ def main(argv: list[str] | None = None) -> int:
     check.add_argument("directory", type=Path, nargs="?", default=Path("."))
     check.add_argument("--format", choices=["text", "json"], default="text")
     check.add_argument("--strict", action="store_true", help="Also fail on warnings.")
+    check.add_argument(
+        "--revision", metavar="COMMIT", help="Scan one immutable Git commit snapshot."
+    )
     args = parser.parse_args(argv)
     try:
-        report, _ = scan(args.directory)
+        report, _ = scan(args.directory, revision=args.revision)
     except (ScanError, OSError, RecursionError) as exc:
         message = (
             str(exc) if isinstance(exc, ScanError) else "Input could not be safely read or parsed."

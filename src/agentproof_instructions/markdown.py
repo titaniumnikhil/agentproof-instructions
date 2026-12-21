@@ -17,7 +17,7 @@ SHELL = {"", "sh", "shell", "bash", "console", "zsh", "powershell", "ps1"}
 
 @dataclass(frozen=True)
 class Evidence:
-    kind: Literal["link", "code", "shell", "rule", "frontmatter", "reset"]
+    kind: Literal["link", "code", "shell", "rule", "frontmatter", "reset", "section"]
     line: int
     text: str
 
@@ -44,6 +44,10 @@ def events(text: str) -> Iterator[Evidence]:
         if not block.map:
             continue
         start = block.map[0] + offset + 1
+        if block.type == "heading_open" and block.tag != "h1":
+            yield Evidence(
+                "section", start, block.tag + " " + lines[start - 1].lstrip("# ").strip()
+            )
         if block.type == "fence" and block.info.strip().lower() in SHELL:
             yield Evidence("reset", start, "")
             for i, value in enumerate(block.content.splitlines(), start + 1):
@@ -67,8 +71,18 @@ def events(text: str) -> Iterator[Evidence]:
                         yield Evidence("link", i, dest)
                 elif child.type == "code_inline":
                     yield Evidence("code", i, child.content)
-            if re.match(
-                r"(?i)^(?:(?:you|agents?)\s+)?(?:always|never|do not|don't|must|should|shall|avoid|use|run|execute|invoke|edit|modify|change|delete|remove|erase|utilize|commit|install|format|test)\s+",
-                value.strip(),
+            if (
+                re.search(
+                    r"\b(?:must|should|shall)(?: not)? be (?:run|executed|edited|modified|removed|deleted|used)\b",
+                    value,
+                    re.I,
+                )
+                or re.search(
+                    r"\b(?:is|are) (?:required|mandatory|prohibited|forbidden)\b", value, re.I
+                )
+                or re.match(
+                    r"(?i)^(?:(?:you|agents?)\s+)?(?:if|when|unless|always|never|do not|don't|must|should|shall|avoid|use|run|execute|invoke|edit|modify|change|delete|remove|erase|utilize|commit|install|format|test)\s+",
+                    value.strip(),
+                )
             ):
                 yield Evidence("rule", i, value.strip())

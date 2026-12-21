@@ -14,7 +14,7 @@ from .commands import Command, commands
 from .markdown import Evidence, events
 from .model import Finding, Options, Report, ScanError
 from .project import ProjectMetadata
-from .semantics import directive
+from .semantics import Claim, claims, opposing
 from .tree import Tree, read_text
 
 PATH = re.compile(r"[\w./@+-]+")
@@ -25,7 +25,8 @@ class Checker:
     tree: Tree
     options: Options
     previous: dict[tuple[str, str], tuple[str, int]] = field(default_factory=dict)
-    polarity: dict[tuple[str, str, bool], tuple[str, int]] = field(default_factory=dict)
+    semantic: dict[tuple[str, str, str], dict[Claim, tuple[str, int]]] = field(default_factory=dict)
+    sections: list[tuple[int, str]] = field(default_factory=list)
     scripts: dict[str, set[str]] = field(default_factory=dict)
     directory: str | None = "."
     metadata: ProjectMetadata = field(init=False)
@@ -148,7 +149,7 @@ class Checker:
                 "Make command has no Makefile in its working directory.",
                 "Update the command or add its build file.",
             )
-        body = read_text(self.tree.root / key)
+        body = self.tree.read(posixpath.normpath(key))
         # Dynamic Make features can introduce targets outside this file.
         dynamic = re.search(r"(?m)^(?:-?include|sinclude|define|ifeq|ifneq|ifdef|ifndef)\b", body)
         if dynamic or any(c in body for c in ("$", "%", "\\")):
@@ -264,6 +265,7 @@ class Checker:
             if Path(doc).name in {"AGENTS.md", "CLAUDE.md", "GEMINI.md"}
             else f"file:{doc}"
         )
+        group += "/" + "/".join(title for _, title in self.sections)
         phrase = " ".join(item.text.casefold().split()).rstrip(".!")
         prior = self.previous.setdefault((group, phrase), (doc, item.line))
         if prior != (doc, item.line):
@@ -277,19 +279,33 @@ class Checker:
                 "Review both locations before consolidating.",
                 *prior,
             )
-        meaning = directive(phrase)
-        if meaning:
-            action, negative = meaning
-            other = self.polarity.get((group, action, not negative))
-            self.polarity.setdefault((group, action, negative), (doc, item.line))
-            if other:
+        for claim in claims(phrase):
+            domain = (
+                "run tests"
+                if claim.action
+                in {
+                    "run tests",
+                    "run all tests",
+                    "run unit tests",
+                    "run integration tests",
+                    "run end-to-end tests",
+                }
+                else claim.action
+            )
+            entries = self.semantic.setdefault((group, claim.context, domain), {})
+            other = next(
+                (location for previous, location in entries.items() if opposing(previous, claim)),
+                None,
+            )
+            entries.setdefault(claim, (doc, item.line))
+            if other is not None:
                 return Finding(
                     doc,
                     item.line,
                     "rule.opposite",
                     "warning",
                     "heuristic",
-                    "Directives require and prohibit the same normalized action.",
+                    "Directives impose incompatible requirements in the same checked context.",
                     "Compare their conditions and clarify which applies.",
                     *other,
                 )
@@ -338,7 +354,15 @@ class Checker:
         return None
 
 
-def scan(root: Path) -> tuple[Report, Options]:
+def scan(root: Path, *, revision: str | None = None) -> tuple[Report, Options]:
+    if revision is not None:
+        from .snapshot import GitSnapshot
+
+        try:
+            snapshot = GitSnapshot(root, revision)
+            return scan_checkout(root, snapshot.tree())
+        except ValueError as exc:
+            raise ScanError("Malformed Git snapshot metadata.") from exc
     audit = InputAudit()
     token = ACTIVE_AUDIT.set(audit)
     try:
@@ -351,19 +375,26 @@ def scan(root: Path) -> tuple[Report, Options]:
     return report, options
 
 
-def scan_checkout(root: Path) -> tuple[Report, Options]:
+def scan_checkout(root: Path, snapshot: Tree | None = None) -> tuple[Report, Options]:
     if not root.is_dir():
         raise ScanError("Scan root must be an existing directory.")
     root = root.resolve()
-    config = root / "agentproof.toml"
-    try:
-        data = read_text(config)
-    except FileNotFoundError:
-        data = ""
+    if snapshot is not None:
+        data = snapshot.read("agentproof.toml") if "agentproof.toml" in snapshot.kinds else ""
+    else:
+        config = root / "agentproof.toml"
+        try:
+            data = read_text(config)
+        except FileNotFoundError:
+            data = ""
     options = Options.parse(data)
-    tree = Tree.discover(root, options)
+    tree = snapshot if snapshot is not None else Tree.discover(root, options)
+    if snapshot is not None:
+        from .snapshot import apply_exclusions
+
+        apply_exclusions(tree, options)
     checker = Checker(tree, options)
-    report = Report(tree.docs)
+    report = Report(tree.docs, source=tree.source)
     if not tree.docs:
         report.findings.append(
             Finding(
@@ -378,7 +409,8 @@ def scan_checkout(root: Path) -> tuple[Report, Options]:
         )
     total_bytes = 0
     for doc in tree.docs:
-        body = read_text(root / doc)
+        checker.sections = []
+        body = tree.read(doc)
         total_bytes += len(body.encode())
         if total_bytes > 16 * 1024 * 1024:
             raise ScanError("Combined instruction size exceeds 16 MiB. Narrow the scan.")
@@ -396,6 +428,11 @@ def scan_checkout(root: Path) -> tuple[Report, Options]:
                 )
             )
         for item in events(body):
+            if item.kind == "section":
+                level = int(item.text[1])
+                checker.sections = [(n, title) for n, title in checker.sections if n < level]
+                checker.sections.append((level, item.text[3:].casefold()))
+                continue
             if item.kind == "reset":
                 checker.directory = tree.scope(doc)
                 continue

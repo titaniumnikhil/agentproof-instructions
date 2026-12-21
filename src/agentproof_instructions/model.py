@@ -46,13 +46,17 @@ class Finding:
 class Report:
     files: list[str]
     findings: list[Finding] = field(default_factory=list)
+    source: dict[str, str] = field(default_factory=dict)
 
     def json_data(self) -> dict[str, object]:
-        return {
+        data: dict[str, object] = {
             "schema_version": 1,
             "files": self.files,
             "findings": [asdict(item) for item in self.findings],
         }
+        if self.source:
+            data["source"] = self.source
+        return data
 
 
 @dataclass(frozen=True)

@@ -424,5 +424,165 @@
       "AGENTS.md": "Only run tests.\n\nNever run tests."
     },
     "expected": []
+  },
+  {
+    "id": "broader-conflict-0",
+    "description": "Supported semantic forms impose opposing requirements in a shared context.",
+    "files": {
+      "AGENTS.md": "Testing is mandatory.\n\nNever run tests."
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        3,
+        "rule.opposite",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "broader-conflict-1",
+    "description": "Supported semantic forms impose opposing requirements in a shared context.",
+    "files": {
+      "AGENTS.md": "Generated files must not be edited.\n\nModify generated files."
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        3,
+        "rule.opposite",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "broader-conflict-2",
+    "description": "Supported semantic forms impose opposing requirements in a shared context.",
+    "files": {
+      "AGENTS.md": "If code changes, run tests.\n\nNever execute tests when code changes."
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        3,
+        "rule.opposite",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "broader-conflict-3",
+    "description": "Supported semantic forms impose opposing requirements in a shared context.",
+    "files": {
+      "AGENTS.md": "Use only npm for dependencies.\n\nUse only pnpm for dependencies."
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        3,
+        "rule.opposite",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "broader-conflict-4",
+    "description": "Supported semantic forms impose opposing requirements in a shared context.",
+    "files": {
+      "AGENTS.md": "Run unit tests.\n\nNever run tests."
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        3,
+        "rule.opposite",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "broader-conflict-5",
+    "description": "Supported semantic forms impose opposing requirements in a shared context.",
+    "files": {
+      "AGENTS.md": "Always run all tests.\n\nAvoid running integration tests."
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        3,
+        "rule.opposite",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "broader-conflict-6",
+    "description": "Supported semantic forms impose opposing requirements in a shared context.",
+    "files": {
+      "AGENTS.md": "Run tests and format code.\n\nNever format code."
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        3,
+        "rule.opposite",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "broader-conflict-7",
+    "description": "Supported semantic forms impose opposing requirements in a shared context.",
+    "files": {
+      "AGENTS.md": "Unit tests must be run.\n\nAvoid executing unit tests."
+    },
+    "expected": [
+      [
+        "AGENTS.md",
+        3,
+        "rule.opposite",
+        "warning",
+        "heuristic"
+      ]
+    ]
+  },
+  {
+    "id": "broader-context-0",
+    "description": "Different or ambiguous contexts should not generate a contradiction.",
+    "files": {
+      "AGENTS.md": "Use npm for dependencies.\n\nUse pnpm for dependencies."
+    },
+    "expected": []
+  },
+  {
+    "id": "broader-context-1",
+    "description": "Different or ambiguous contexts should not generate a contradiction.",
+    "files": {
+      "AGENTS.md": "Use only npm for frontend.\n\nUse only pnpm for backend."
+    },
+    "expected": []
+  },
+  {
+    "id": "broader-context-2",
+    "description": "Different or ambiguous contexts should not generate a contradiction.",
+    "files": {
+      "AGENTS.md": "Never run tests and edit files.\n\nRun tests."
+    },
+    "expected": []
+  },
+  {
+    "id": "broader-context-3",
+    "description": "Different or ambiguous contexts should not generate a contradiction.",
+    "files": {
+      "AGENTS.md": "## Windows\n\nRun tests.\n\n## Linux\n\nNever run tests."
+    },
+    "expected": []
   }
 ]

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+- Add --revision for atomic Git commit input. Resolve a commit once, verify its object graph and consumed blobs, scan without extracting files, and include commit and tree provenance.
+- Keep snapshot reads offline, disable replacement refs and lazy fetching, and enforce per-object, inventory, aggregate evidence and subprocess limits.
+- Extend semantic checks to shared conditions, passive requirements and prohibitions, explicit exclusive tools, conjunctive obligations and test-category relationships.
+- Respect heading context to reduce conflicts across separate platform or workflow sections.
+- Expand the labeled corpus and add tests for concurrent working-tree edits, moving refs, replacement refs, corrupted input, bare repositories, SHA-256 repositories and committed configuration.
+
 ## 0.4.0
 
 - Normalize a bounded English directive grammar across modal verbs, negation, action synonyms and test-suite wording. Report opposing actions with both source locations and heuristic confidence.

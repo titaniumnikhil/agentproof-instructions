@@ -1,6 +1,6 @@
 # Security
 
-The 0.4.x line receives security fixes. For sensitive issues, use the repository's **Security → Report a vulnerability** control if available. If private reporting is unavailable, open an issue asking for a private contact channel and omit sensitive details.
+The 0.5.x line receives security fixes. For sensitive issues, use the repository's **Security → Report a vulnerability** control if available. If private reporting is unavailable, open an issue asking for a private contact channel and omit sensitive details.
 
 ## What the scanner reads
 
@@ -23,3 +23,7 @@ Workspace resolution reads only checked manifests and bounded YAML nodes. Python
 POSIX opens traverse each path component using no-follow flags and directory descriptors. Windows pins ancestor directory names and opens file data with read sharing only. Reparse-point attributes are checked on opened native handles. Directory enumeration uses the same traversal guards. The final inventory pass compares identities and metadata, and consumed text is read again and compared before a report is returned. Detected changes and native sharing violations fail the scan.
 
 These checks strengthen traversal containment and detect persistent mutation. They do not establish a filesystem-wide atomic snapshot. A process can still change data between verification operations, POSIX permits writes to an already-open file, and privileged processes or unusual filesystem behavior may defeat assumptions. Use an OS or filesystem snapshot or an isolated immutable checkout when atomic evidence is required. General semantic consistency also remains a heuristic review task.
+
+## Git commit snapshot mode
+
+The revision mode consumes one resolved commit graph and verifies commit, tree and consumed blob object IDs. This creates coherent immutable input while concurrent writers change the working tree. The scanner invokes a trusted Git 2.45+ executable with argument lists, optional locks disabled, replacement refs disabled, lazy fetching disabled and no shell. Git subprocess output and duration are bounded. No instruction commands, checkout filters or project imports run. Missing or mismatched objects fail the scan. A compromised Git executable, kernel, object hashing primitive or process environment is outside this model. Existing filesystem guards apply to live checkout scans.

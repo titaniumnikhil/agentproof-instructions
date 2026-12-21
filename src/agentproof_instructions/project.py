@@ -15,7 +15,7 @@ import yaml
 from yaml.nodes import MappingNode, ScalarNode, SequenceNode
 
 from .model import ScanError
-from .tree import Tree, read_text
+from .tree import Tree
 
 
 def ancestors(scope: str) -> tuple[PurePosixPath, ...]:
@@ -83,7 +83,7 @@ class ProjectMetadata:
     def read(self, path: str) -> str:
         if self.tree.kinds.get(path) != "file":
             raise ScanError(f"Expected an unlinked project metadata file: {path}")
-        body = read_text(self.tree.root / path)
+        body = self.tree.read(path)
         self.metadata_bytes += len(body.encode("utf-8"))
         if self.metadata_bytes > 16 * 1024 * 1024:
             raise ScanError("Combined project metadata exceeds 16 MiB.")

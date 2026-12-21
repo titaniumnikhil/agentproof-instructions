@@ -15,3 +15,5 @@ The command module tokenizes a bounded POSIX-style grammar without executing it.
 The project metadata module reads package manifests, workspace declarations and Python dependency files from the bounded inventory. It resolves workspace selectors using cached membership and checks Python module paths without importing code. Static declaration and source evidence is separate from runtime availability.
 
 The filesystem layer opens paths through pinned directory handles or POSIX directory descriptors. The input audit records consumed text using a context-local registry. A second inventory comparison and exact-text reread run before a report returns. The semantic layer normalizes supported directive wording into an action and polarity while deferring conditionals.
+
+The Git snapshot reader verifies a commit graph and supplies a virtual Tree reader. Both scan modes share discovery policy, project metadata checks, semantic analysis and reporting. Snapshot reports include their commit and tree IDs. Semantic claims carry normalized action, polarity, heading context, conditional context and optional exclusive choice, and comparisons are indexed by action domain.
